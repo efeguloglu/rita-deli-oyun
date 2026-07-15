@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rita Deli — Yönetim Paneli</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --red:#D42B2B;--red-dark:#A01F1F;--red-light:#E84040;
+  --cream:#F5E6C8;--yellow:#F9C060;--gold:#FFD700;
+  --bg:#1a0505;--surface:#2a0808;--surface2:#361010;
+  --muted:#b08080;--border:rgba(212,43,43,.25);
+  --green:#4CAF50;--text:#fff;
+}
+body{background:var(--bg);font-family:'DM Sans',sans-serif;min-height:100vh;color:#fff;}
+
+/* ── GİRİŞ EKRANI ── */
+.login-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;}
+.logo-box{background:var(--red);padding:1rem 1.8rem;margin-bottom:.5rem;}
+.logo-text{font-family:'Press Start 2P',monospace;font-size:1.2rem;color:#fff;line-height:1.5;text-align:center;}
+.logo-line{height:3px;background:#fff;margin:.25rem 0;}
+.login-sub{font-family:'Press Start 2P',monospace;font-size:.45rem;color:var(--muted);margin-bottom:2rem;letter-spacing:.08em;}
+.login-card{width:100%;max-width:340px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.8rem;}
+.login-title{font-family:'Press Start 2P',monospace;font-size:.6rem;color:var(--red-light);text-align:center;margin-bottom:1.4rem;letter-spacing:.05em;}
+.field{margin-bottom:1rem;}
+.field label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:5px;letter-spacing:.06em;text-transform:uppercase;}
+.field input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:#fff;font-size:16px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
+.field input:focus{border-color:var(--red);}
+.btn{width:100%;padding:.9rem;background:var(--red);color:#fff;border:none;border-radius:8px;font-family:'Press Start 2P',monospace;font-size:.6rem;cursor:pointer;transition:background .2s;letter-spacing:.05em;}
+.btn:hover{background:var(--red-dark);}
+.err{color:#ff6666;font-size:.78rem;text-align:center;margin-top:.7rem;min-height:1rem;}
+
+/* ── PANEL ── */
+.panel{display:none;max-width:1100px;margin:0 auto;padding:1.2rem;}
+.panel-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:1.2rem;padding-bottom:1rem;border-bottom:1px solid var(--border);}
+.panel-title{font-family:'Press Start 2P',monospace;font-size:.72rem;color:var(--red-light);}
+.panel-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.btn-sm{padding:.55rem 1rem;border:none;border-radius:7px;font-size:.8rem;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;transition:opacity .2s;}
+.btn-sm:hover{opacity:.85;}
+.btn-csv{background:var(--red);color:#fff;}
+.btn-refresh{background:var(--surface2);color:#ddd;border:1px solid var(--border);}
+.btn-logout{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,.12);}
+
+/* İstatistikler */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:1.2rem;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.9rem;text-align:center;}
+.stat-val{font-family:'Press Start 2P',monospace;font-size:1rem;color:var(--gold);}
+.stat-lbl{font-size:.72rem;color:var(--muted);margin-top:6px;}
+
+/* Arama */
+.search-bar{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;}
+.search-bar input{flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;color:#fff;font-size:16px;font-family:'DM Sans',sans-serif;outline:none;}
+.search-bar input:focus{border-color:var(--red);}
+.search-bar select{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.65rem;color:#fff;font-size:.85rem;font-family:'DM Sans',sans-serif;outline:none;cursor:pointer;}
+
+/* Tablo */
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;}
+table{width:100%;border-collapse:collapse;font-size:.83rem;min-width:720px;}
+thead tr{background:rgba(212,43,43,.15);}
+th{padding:.7rem .6rem;text-align:left;color:var(--red-light);font-weight:600;white-space:nowrap;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;}
+th:hover{background:rgba(212,43,43,.1);}
+td{padding:.6rem;border-bottom:1px solid rgba(255,255,255,.05);color:#ddd;white-space:nowrap;}
+tbody tr:hover td{background:rgba(255,255,255,.03);}
+tbody tr:last-child td{border-bottom:none;}
+.badge-cp{background:rgba(76,175,80,.12);color:#81c784;border:1px solid rgba(76,175,80,.25);border-radius:5px;padding:3px 8px;font-size:.72rem;font-weight:500;}
+.badge-none{color:var(--muted);font-size:.75rem;}
+.contact-link{color:#7db8e8;text-decoration:none;}
+.contact-link:hover{text-decoration:underline;}
+.score-val{color:var(--gold);font-weight:600;}
+.empty-msg{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:.85rem;line-height:1.8;}
+
+/* Veri kaynağı bildirimi */
+.source-note{background:rgba(249,192,96,.07);border:1px solid rgba(249,192,96,.25);border-radius:10px;padding:.8rem 1rem;font-size:.8rem;color:var(--yellow);line-height:1.6;margin-bottom:1.2rem;}
+.source-note.cloud{background:rgba(76,175,80,.07);border-color:rgba(76,175,80,.25);color:#81c784;}
+.source-note strong{color:#fff;}
+
+@media(max-width:600px){
+  .panel{padding:.8rem;}
+  .panel-title{font-size:.55rem;}
+  .stat-val{font-size:.8rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- GİRİŞ -->
+<div class="login-wrap" id="loginScreen">
+  <div class="logo-box">
+    <div class="logo-line"></div>
+    <div class="logo-text">RITA<br>DELI</div>
+    <div class="logo-line"></div>
+  </div>
+  <div class="login-sub">★ YÖNETİM PANELİ ★</div>
+  <div class="login-card">
+    <div class="login-title">GÜVENLİ GİRİŞ</div>
+    <div class="field">
+      <label>Yönetici Şifresi</label>
+      <input type="password" id="pwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="btn" onclick="doLogin()">GİRİŞ →</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div class="panel" id="adminPanel">
+  <div class="panel-header">
+    <div class="panel-title">👾 RITA DELI YÖNETİM</div>
+    <div class="panel-actions">
+      <button class="btn-sm btn-refresh" onclick="loadData()">↻ Yenile</button>
+      <button class="btn-sm btn-csv" onclick="exportCSV()">⬇ CSV İndir</button>
+      <button class="btn-sm btn-logout" onclick="doLogout()">Çıkış</button>
+    </div>
+  </div>
+
+  <div class="source-note" id="sourceNote"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="🔍 İsim, e-posta veya telefon ara..." oninput="renderTable()"/>
+    <select id="filterCoupon" onchange="renderTable()">
+      <option value="all">Tümü</option>
+      <option value="coupon">Kupon Kazananlar</option>
+      <option value="nocoupon">Kupon Kazanmayanlar</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('idx')">#</th>
+          <th onclick="sortBy('name')">Ad ⇅</th>
+          <th onclick="sortBy('email')">E-posta ⇅</th>
+          <th onclick="sortBy('phone')">Telefon ⇅</th>
+          <th onclick="sortBy('score')">Puan ⇅</th>
+          <th>Kupon</th>
+          <th onclick="sortBy('ts')">Tarih ⇅</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   AYARLAR
+═══════════════════════════════════════════ */
+const ADMIN_PASS = 'rita2024';           // ← Şifreyi buradan değiştir
+const DB_KEY     = 'rita_deli_v2';       // Oyunun localStorage anahtarı
+
+// ── SUPABASE (bulut veritabanı) ──
+// Supabase projeni kurunca aşağıdaki 2 satırı doldur.
+// Doldurduğun an panel otomatik buluttan okur — tüm cihazlardaki oyuncular görünür.
+const SUPABASE_URL = '';   // örn: 'https://xxxx.supabase.co'
+const SUPABASE_KEY = '';   // anon public key
+
+/* ═══════════════════════════════════════════
+   GİRİŞ
+═══════════════════════════════════════════ */
+function doLogin(){
+  const p = document.getElementById('pwd').value;
+  if(p === ADMIN_PASS){
+    sessionStorage.setItem('rita_admin_ok','1');
+    showPanel();
+  } else {
+    document.getElementById('loginErr').textContent = 'Şifre yanlış!';
+  }
+}
+function doLogout(){
+  sessionStorage.removeItem('rita_admin_ok');
+  location.reload();
+}
+function showPanel(){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('adminPanel').style.display='block';
+  loadData();
+}
+
+/* ═══════════════════════════════════════════
+   VERİ YÜKLEME
+═══════════════════════════════════════════ */
+let players = [];
+let sortKey = 'ts', sortDir = -1;
+
+async function loadData(){
+  const note = document.getElementById('sourceNote');
+
+  if(SUPABASE_URL && SUPABASE_KEY){
+    // ── Buluttan oku ──
+    try{
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/players?select=*&order=played_at.desc`,{
+        headers:{ 'apikey':SUPABASE_KEY, 'Authorization':`Bearer ${SUPABASE_KEY}` }
+      });
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const rows = await res.json();
+      players = rows.map(r=>({
+        name:r.name, email:r.email, phone:r.phone||'',
+        score:r.score,
+        coupon: r.coupon_code ? {code:r.coupon_code, pct:r.coupon_pct} : null,
+        ts: new Date(r.played_at).getTime()
+      }));
+      note.className='source-note cloud';
+      note.innerHTML = '☁️ <strong>Bulut veritabanı aktif</strong> — tüm cihazlardan oynayan oyuncular listeleniyor.';
+    }catch(e){
+      note.className='source-note';
+      note.innerHTML = '⚠️ Supabase bağlantı hatası: '+e.message+' — yerel verilere dönüldü.';
+      loadLocal();
+    }
+  } else {
+    loadLocal();
+    note.className='source-note';
+    note.innerHTML = '⚠️ <strong>Yerel mod:</strong> Şu an yalnızca <strong>bu cihazda</strong> oynanan oyunlar görünüyor. '+
+      'Tüm oyuncuları görmek için Supabase kurulumu gerekli — dosyadaki SUPABASE_URL ve SUPABASE_KEY alanlarını doldur.';
+  }
+  renderStats();
+  renderTable();
+}
+
+function loadLocal(){
+  try{ players = JSON.parse(localStorage.getItem(DB_KEY)) || []; }
+  catch(e){ players = []; }
+}
+
+/* ═══════════════════════════════════════════
+   GÖRÜNÜM
+═══════════════════════════════════════════ */
+function fmtDate(ts){
+  const d=new Date(ts);
+  return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function renderStats(){
+  const total = players.length;
+  const withCp = players.filter(p=>p.coupon).length;
+  const avg = total ? Math.round(players.reduce((s,p)=>s+p.score,0)/total) : 0;
+  const best = total ? Math.max(...players.map(p=>p.score)) : 0;
+  const withPhone = players.filter(p=>p.phone).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-val">${total}</div><div class="stat-lbl">Toplam Oyuncu</div></div>
+    <div class="stat"><div class="stat-val">${withCp}</div><div class="stat-lbl">Kupon Kazanan</div></div>
+    <div class="stat"><div class="stat-val">${withPhone}</div><div class="stat-lbl">Telefon Bırakan</div></div>
+    <div class="stat"><div class="stat-val">${avg}</div><div class="stat-lbl">Ortalama Puan</div></div>
+    <div class="stat"><div class="stat-val">${best}</div><div class="stat-lbl">En Yüksek Puan</div></div>
+  `;
+}
+
+function sortBy(key){
+  if(sortKey===key) sortDir*=-1; else {sortKey=key; sortDir=1;}
+  renderTable();
+}
+
+function getFiltered(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const f = document.getElementById('filterCoupon').value;
+  let list = [...players];
+  if(q) list = list.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    p.email.toLowerCase().includes(q) ||
+    (p.phone||'').replace(/\s/g,'').includes(q.replace(/\s/g,''))
+  );
+  if(f==='coupon')   list = list.filter(p=>p.coupon);
+  if(f==='nocoupon') list = list.filter(p=>!p.coupon);
+  list.sort((a,b)=>{
+    let va=a[sortKey], vb=b[sortKey];
+    if(typeof va==='string'){va=va.toLowerCase();vb=(vb||'').toLowerCase();}
+    return (va>vb?1:va<vb?-1:0)*sortDir;
+  });
+  return list;
+}
+
+function renderTable(){
+  const list = getFiltered();
+  const tbody = document.getElementById('tableBody');
+  if(!list.length){
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-msg">Kayıt bulunamadı.<br><small>Oyuncular oynadıkça burada listelenecek.</small></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map((p,i)=>{
+    const cp = p.coupon
+      ? `<span class="badge-cp">%${p.coupon.pct} ${p.coupon.code}</span>`
+      : `<span class="badge-none">—</span>`;
+    const mail = `<a class="contact-link" href="mailto:${p.email}">${p.email}</a>`;
+    const tel = p.phone ? `<a class="contact-link" href="tel:${p.phone.replace(/\s/g,'')}">${p.phone}</a>` : '—';
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${p.name}</td>
+      <td>${mail}</td>
+      <td>${tel}</td>
+      <td class="score-val">${p.score}</td>
+      <td>${cp}</td>
+      <td>${fmtDate(p.ts)}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════
+   CSV
+═══════════════════════════════════════════ */
+function exportCSV(){
+  const list = getFiltered();
+  if(!list.length) return;
+  const hdr = 'Ad,E-posta,Telefon,Puan,Kupon,Tarih';
+  const rows = list.map(p=>
+    `"${p.name}","${p.email}","${p.phone||''}",${p.score},"${p.coupon?p.coupon.code+' (%'+p.coupon.pct+')':''}","${fmtDate(p.ts)}"`
+  );
+  const csv = [hdr,...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download = `rita-deli-oyuncular-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+/* ═══════════════════════════════════════════
+   BAŞLATMA
+═══════════════════════════════════════════ */
+if(sessionStorage.getItem('rita_admin_ok')==='1') showPanel();
+</script>
+</body>
+</html>
