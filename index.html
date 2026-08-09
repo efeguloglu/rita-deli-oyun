@@ -39,8 +39,11 @@ body{background:#1a0505;font-family:'DM Sans',sans-serif;min-height:100vh;min-he
 .tier-row{display:flex;gap:8px;margin-bottom:1.2rem;}
 .tier{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(212,43,43,.25);border-radius:8px;padding:.65rem;text-align:center;}
 .tier.hi{border-color:var(--red);background:rgba(212,43,43,.1);}
+.tier.super{border-color:#FFD700;background:rgba(255,215,0,.08);}
 .tier-pct{font-family:'Press Start 2P',monospace;font-size:.85rem;color:var(--yellow);}
+.tier-pct.gold{color:#FFD700;}
 .tier-lbl{font-size:.68rem;color:var(--muted);margin-top:4px;}
+.tier-lbl.gold{color:#FFD700;font-weight:600;}
 .field{margin-bottom:.85rem;}
 .field label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:5px;letter-spacing:.06em;text-transform:uppercase;}
 .field input{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(212,43,43,.3);border-radius:6px;padding:.75rem 1rem;color:#fff;font-size:16px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;}
@@ -93,6 +96,23 @@ canvas{display:block;touch-action:none;cursor:pointer;image-rendering:pixelated;
 .cd-num{font-family:'Press Start 2P',monospace;font-size:5rem;color:#fff;text-shadow:0 0 30px var(--red);animation:cdpop .85s ease-out forwards;}
 .cd-go{font-family:'Press Start 2P',monospace;font-size:1.8rem;color:var(--yellow);text-shadow:0 0 30px var(--yellow);animation:cdpop .85s ease-out forwards;}
 @keyframes cdpop{0%{transform:scale(2);opacity:0;}25%{transform:scale(1);opacity:1;}75%{transform:scale(1);opacity:1;}100%{transform:scale(.5);opacity:0;}}
+
+/* SPECIAL TOAST — %20 kupon bildirimi */
+.special-toast{
+  position:absolute;top:14%;left:50%;transform:translateX(-50%) scale(0.6);
+  background:#FFD700;color:#3a2a00;font-family:'Press Start 2P',monospace;
+  font-size:.6rem;padding:.7rem 1.1rem;border-radius:10px;
+  border:2px solid #B8860B;white-space:nowrap;z-index:15;
+  opacity:0;pointer-events:none;box-shadow:0 4px 20px rgba(255,215,0,.5);
+}
+.special-toast.show{animation:toastPop 2.4s ease-out forwards;}
+@keyframes toastPop{
+  0%{opacity:0;transform:translateX(-50%) scale(0.4) translateY(10px);}
+  15%{opacity:1;transform:translateX(-50%) scale(1.1) translateY(0);}
+  25%{transform:translateX(-50%) scale(1) translateY(0);}
+  80%{opacity:1;transform:translateX(-50%) scale(1) translateY(0);}
+  100%{opacity:0;transform:translateX(-50%) scale(0.9) translateY(-15px);}
+}
 
 /* RESULT */
 .result-wrap{width:100%;max-width:370px;text-align:center;}
@@ -181,6 +201,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
     <div class="tier-row">
       <div class="tier"><div class="tier-pct">%5</div><div class="tier-lbl">1000+ puan</div></div>
       <div class="tier hi"><div class="tier-pct">%10</div><div class="tier-lbl">2000+ puan</div></div>
+      <div class="tier super"><div class="tier-pct gold">%20</div><div class="tier-lbl gold">SÜPER İNDİRİM</div></div>
     </div>
     <div class="field"><label>Adınız *</label><input type="text" id="iName" placeholder="Adınızı girin"/></div>
     <div class="field"><label>E-posta *</label><input type="email" id="iEmail" placeholder="email@ornek.com"/></div>
@@ -230,6 +251,10 @@ tr:hover td{background:rgba(255,255,255,.02);}
         <div class="tut-step-icon" style="font-size:1.1rem;">🪙</div>
         <div class="tut-step-text">HER 750 PUANDA <span>RD COIN</span> ÇIKAR<br>YAKALA → <span>+100 PUAN KAZAN!</span></div>
       </div>
+      <div class="tut-step">
+        <div class="tut-step-icon" style="font-size:1.1rem;">⭐</div>
+        <div class="tut-step-text">ÇOK NADİR <span>ALTIN KUTU</span> ÇIKARSA<br>KAFA AT, ÇIKANI YAKALA → <span>%20 İNDİRİM!</span></div>
+      </div>
     </div>
     <button class="btn-tut-go" id="btnTutGo">► HAZIR! BAŞLAT</button>
   </div>
@@ -255,6 +280,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
       <div class="cd-overlay" id="cdOverlay">
         <div id="cdNum" class="cd-num">3</div>
       </div>
+      <div class="special-toast" id="specialToast">🎉 %20 KUPON KAZANDIN! 🎉</div>
     </div>
     <div class="tap-hint">DOKUN veya BOŞLUK TUŞU = ZIPLA</div>
   </div>
@@ -337,6 +363,14 @@ function playJumpSound(){
     osc1.start(now); osc1.stop(now+0.22);
     osc2.start(now); osc2.stop(now+0.12);
   }catch(e){}
+}
+
+function showSpecialToast(){
+  const t = document.getElementById('specialToast');
+  if(!t) return;
+  t.classList.remove('show');
+  void t.offsetWidth; // reflow — animasyonu yeniden tetikle
+  t.classList.add('show');
 }
 
 function playCoinSound(){
@@ -531,195 +565,107 @@ const RITA_JUMP=[
   [0,0,0,0,0,0,0,0],
 ];
 
-// ════════════════════════════════════
-// RİTA DELİ — PİKSEL ENGEL SPRİTELARI
-// Görseldeki yiyeceklere birebir uygun
-// ════════════════════════════════════
-
-// Renk paleti:
-// 1=#F5E6C8 krem ekmek  2=#E8A020 koyu bun  3=#C8720A kahve ekmek
-// 4=#D42B2B kırmızı/et  5=#8B3A00 bacon koyu  6=#F9C060 peynir sarı
-// 7=#FFFFFF beyaz tabak  8=#b02020 kutu kırmızı  9=#4a8a30 turşu yeşil
-
 // ════════════════════════════════════════════
-// RİTA DELİ — PİKSEL ENGEL SPRİTELARI v3
-// Görseldeki 3 ürün: Sandviç, Burger, Fries
-// Renk kodu: indeksler 1'den başlar (0=şeffaf)
+// RİTA DELİ — PİKSEL ENGEL SPRİTELARI v4
+// Sadece 2 ürün: Bayraklı Burger + Deli Fries
+// Görseldeki alt iki fotoğrafa birebir uygun
 // ════════════════════════════════════════════
 
-// ── 1. RITA DELİ BURGER (12×14) ──
-// Büyük yuvarlak bun, susam, bacon, peynir, Rita Deli bayrağı, tabak
+// ── 1. RITA DELİ BURGER (13×17) ──
+// Bayrak, susamlı altın bun, bacon, eriyen peynir, köfte, beyaz tabak
 const BURGER_C=[
-  '#D42B2B', // 1 kırmızı (bayrak/et)
-  '#E8A020', // 2 açık bun
-  '#C8720A', // 3 koyu bun
-  '#F9C060', // 4 peynir sarı
-  '#8B3A00', // 5 bacon koyu
-  '#FFFFFF', // 6 beyaz (tabak/bayrak)
-  '#b5651d', // 7 sap
-  '#f5f5f5', // 8 tabak açık
-  '#e0c060', // 9 susam
+  '#E8A040', // 1 altın bun
+  '#D42B2B', // 2 kırmızı (bayrak)
+  '#5a3a1a', // 3 susam noktası
+  '#B04030', // 4 bacon/pastırma
+  '#FFB300', // 5 eriyen peynir (turuncu-sarı)
+  '#FFFFFF', // 6 beyaz (tabak/bayrak yazısı)
+  '#8a5a2a', // 7 bayrak sapı
+  '#5C3317', // 8 köfte (koyu kahve)
+  '#F2C063', // 9 bun açık ton
 ];
 const BURGER=[
-  [0,0,0,0,1,0,0,0,0,0,0,0], // bayrak direği
-  [0,0,0,1,1,1,0,0,0,0,0,0], // bayrak
-  [0,0,0,1,6,1,0,0,0,0,0,0], // bayrak (RITA yazısı)
-  [0,0,0,7,0,0,0,0,0,0,0,0], // sap
-  [0,0,3,3,3,3,3,3,3,0,0,0], // bun tepe
-  [0,2,2,2,2,2,2,2,2,2,0,0], // bun üst
-  [2,2,9,2,9,2,9,2,9,2,2,0], // susam noktaları
-  [2,2,2,2,2,2,2,2,2,2,2,0], // bun gövde
-  [0,5,5,5,5,5,5,5,5,5,0,0], // bacon (koyu çizgi)
-  [0,1,1,1,1,1,1,1,1,1,0,0], // et (kırmızı)
-  [0,4,4,4,4,4,4,4,4,4,0,0], // erimiş peynir (sarı)
-  [0,3,3,3,3,3,3,3,3,3,0,0], // alt bun
-  [0,8,8,8,8,8,8,8,8,8,0,0], // tabak
-  [8,8,8,8,8,8,8,8,8,8,8,0], // tabak geniş
+  [0,0,0,0,2,2,2,2,0,0,0,0,0], // bayrak
+  [0,0,0,0,2,6,6,2,0,0,0,0,0], // bayrak beyaz yazı
+  [0,0,0,0,2,2,2,2,0,0,0,0,0], // bayrak
+  [0,0,0,0,7,0,0,0,0,0,0,0,0], // sap
+  [0,0,0,0,7,0,0,0,0,0,0,0,0], // sap
+  [0,0,0,1,1,1,1,1,1,1,0,0,0], // bun tepe (yuvarlak)
+  [0,0,1,9,3,1,9,3,1,9,1,0,0], // bun + susam
+  [0,1,1,1,9,3,1,1,3,1,1,1,0], // bun + susam
+  [0,1,1,1,1,1,1,1,1,1,1,1,0], // bun alt
+  [0,4,4,4,4,4,4,4,4,4,4,4,0], // bacon şeritleri
+  [0,5,5,5,5,5,5,5,5,5,5,5,0], // eriyen peynir
+  [0,0,8,8,8,8,8,8,8,8,8,0,0], // köfte
+  [0,5,5,0,5,5,5,5,0,5,5,5,0], // peynir damlaları
+  [0,0,1,1,1,1,1,1,1,1,1,0,0], // alt bun
 ];
 
-// ── 2. RITA DELİ SANDVİÇ (12×14) ──
-// Çift katlı, turşu, Rita Deli bayrağı, beyaz tabak, içecek
-const SANDVIC_C=[
-  '#F5E6C8', // 1 krem ekmek
-  '#E8D090', // 2 bun açık
-  '#D42B2B', // 3 kırmızı et/bayrak
-  '#8B3A00', // 4 bacon
-  '#4a8a30', // 5 turşu yeşil
-  '#F9C060', // 6 peynir
-  '#FFFFFF', // 7 beyaz tabak
-  '#c0b060', // 8 ekmek koyu
-  '#7a1a1a', // 9 içecek (koyu kırmızı/mor)
-];
-const SANDVIC=[
-  [0,0,0,3,0,0,0,0,0,0,0,0], // bayrak direği
-  [0,0,3,3,3,0,0,0,0,0,0,0], // bayrak
-  [0,0,3,7,3,0,0,0,0,0,0,0], // bayrak beyaz
-  [0,0,4,0,0,0,0,0,0,0,0,0], // sap
-  [0,5,5,5,5,5,5,0,0,0,0,0], // turşu (yeşil)
-  [0,1,1,1,1,1,1,1,0,0,0,0], // üst ekmek
-  [1,2,2,2,2,2,2,2,1,0,0,0], // ekmek gövde
-  [0,3,3,3,3,3,3,3,0,0,0,0], // et üst
-  [0,6,6,6,6,6,6,6,0,0,0,0], // peynir
-  [0,8,8,8,8,8,8,8,0,0,0,0], // orta ekmek
-  [0,3,3,3,3,3,3,3,0,0,0,0], // et alt
-  [0,1,1,1,1,1,1,1,0,0,0,0], // alt ekmek
-  [1,2,2,2,2,2,2,2,1,0,0,0], // ekmek alt geniş
-  [0,7,7,7,7,7,7,7,0,0,0,0], // beyaz tabak
-];
-
-// ── 3. DELI FRIES (10×14) ──
-// Kırmızı kutu, "DELI FRIES" yazılı, sarı patates, ketçap
+// ── 2. DELI FRIES (12×16) ──
+// Kırmızı kutu, beyaz DELI/FRIES yazısı, taşan sarı patatesler, ketçap kabı
 const FRIES_C=[
   '#D42B2B', // 1 kutu kırmızı
-  '#FFFFFF', // 2 beyaz (yazı/çizgi)
-  '#F9C060', // 3 patates sarı
-  '#C8720A', // 4 patates koyu
-  '#b02020', // 5 kutu koyu kırmızı
-  '#e8e8e8', // 6 ketçap kap gri
-  '#cc2222', // 7 ketçap
+  '#FFFFFF', // 2 beyaz (yazı/kenar)
+  '#F9C060', // 3 patates altın
+  '#FFE082', // 4 patates açık ton
+  '#CC2222', // 5 ketçap
+  '#DDDDDD', // 6 ketçap kabı
+  '#B02020', // 7 kutu koyu gölge
 ];
 const FRIES=[
-  [0,4,3,4,3,4,3,4,0,0], // patates çubukları (sarı/koyu)
-  [4,3,4,3,4,3,4,3,4,0], // çubuklar dolu
-  [3,3,3,3,3,3,3,3,3,0], // çubuklar dolu
-  [3,4,3,3,3,3,3,4,3,0], // çubuklar alt
-  [0,1,1,1,1,1,1,1,0,0], // kutu üst kenar
-  [1,5,5,5,5,5,5,5,1,0], // kutu (koyu kırmızı)
-  [1,2,2,2,2,2,2,2,1,0], // beyaz çizgi üst (DELI)
-  [1,5,2,5,5,2,5,5,1,0], // DELI piksel yazı
-  [1,5,5,5,5,5,5,5,1,0], // kutu orta
-  [1,2,2,2,2,2,2,2,1,0], // beyaz çizgi alt (FRIES)
-  [1,5,2,5,2,5,2,5,1,0], // FRIES piksel yazı
-  [1,5,5,5,5,5,5,5,1,0], // kutu alt
-  [0,1,1,1,1,1,1,1,0,0], // kutu alt kenar
-  [0,0,6,6,6,6,0,7,0,0], // ketçap kap + ketçap
+  [0,0,3,0,0,4,0,3,0,0,0,0], // patates uçları (düzensiz)
+  [0,3,3,0,3,3,4,3,0,3,0,0], // patatesler
+  [0,3,4,3,3,3,3,3,3,3,0,0], // patatesler
+  [3,3,3,4,3,3,4,3,3,3,0,0], // patatesler dolu
+  [3,3,3,3,3,3,3,3,4,3,0,0], // patatesler dolu
+  [0,2,2,2,2,2,2,2,2,2,0,0], // kutu beyaz üst kenar
+  [0,1,1,1,1,1,1,1,1,1,0,0], // kutu kırmızı
+  [0,1,2,2,1,2,1,2,2,1,0,0], // DELI (beyaz piksel yazı)
+  [0,1,1,1,1,1,1,1,1,1,0,0], // kutu
+  [0,1,2,1,2,2,1,2,2,1,0,0], // FRIES (beyaz piksel yazı)
+  [0,1,1,1,1,1,1,1,1,1,0,0], // kutu
+  [0,7,1,1,1,1,1,1,1,7,0,0], // kutu gölgeli
+  [0,0,1,1,1,1,1,1,1,0,0,0], // kutu alt (daralan)
+  [0,0,7,1,1,1,1,1,7,0,0,0], // kutu dibi
 ];
 
-// ── 4. BURGER KÜÇÜK (10×11) — çeşitlilik için ──
-const BURGER_SM_C=[
-  '#E8A020', // 1 bun
-  '#C8720A', // 2 bun koyu
-  '#D42B2B', // 3 et
-  '#F9C060', // 4 peynir
-  '#8B3A00', // 5 bacon
-  '#FFFFFF', // 6 tabak
-  '#e9e9e9', // 7 tabak açık
+// ── 3. BÜYÜK BURGER (13×20) — yüksek engel (1000+ puan) ──
+// Çift katlı dev burger, bayraklı
+const BURGER_BIG_C=[
+  '#E8A040', // 1 bun
+  '#D42B2B', // 2 kırmızı
+  '#5a3a1a', // 3 susam
+  '#B04030', // 4 bacon
+  '#FFB300', // 5 peynir
+  '#FFFFFF', // 6 beyaz
+  '#8a5a2a', // 7 sap
+  '#5C3317', // 8 köfte
+  '#F2C063', // 9 bun açık
 ];
-const BURGER_SM=[
-  [0,0,2,2,2,2,2,0,0,0],
-  [0,1,1,1,1,1,1,1,0,0],
-  [1,1,1,7,1,7,1,1,1,0], // susam
-  [1,1,1,1,1,1,1,1,1,0],
-  [0,5,5,5,5,5,5,5,0,0], // bacon
-  [0,3,3,3,3,3,3,3,0,0], // et
-  [0,4,4,4,4,4,4,4,0,0], // peynir
-  [0,1,1,1,1,1,1,1,0,0], // alt bun
-  [1,1,1,1,1,1,1,1,1,0],
-  [0,6,6,6,6,6,6,6,0,0], // tabak
-  [6,6,6,6,6,6,6,6,6,0],
-];
-
-// ── 5. SANDVİÇ KÜÇÜK (10×10) ──
-const SANDVIC_SM_C=[
-  '#F5E6C8', // 1 ekmek
-  '#E8D090', // 2 ekmek açık
-  '#D42B2B', // 3 et
-  '#F9C060', // 4 peynir
-  '#4a8a30', // 5 turşu
-  '#FFFFFF', // 6 tabak
-  '#8B3A00', // 7 bacon
-];
-const SANDVIC_SM=[
-  [0,0,5,5,5,5,5,0,0,0], // turşu
-  [0,1,1,1,1,1,1,1,0,0], // ekmek üst
-  [1,2,2,2,2,2,2,2,1,0],
-  [0,3,3,3,3,3,3,3,0,0], // et
-  [0,7,3,7,3,7,3,7,0,0], // bacon çizgi
-  [0,4,4,4,4,4,4,4,0,0], // peynir
-  [0,1,1,1,1,1,1,1,0,0], // ekmek alt
-  [1,2,2,2,2,2,2,2,1,0],
-  [0,1,1,1,1,1,1,1,0,0],
-  [0,6,6,6,6,6,6,6,0,0], // tabak
-];
-
-// ── BÜYÜK SANDVİÇ — çift katlı dev sandviç (14×16) ──
-// İki sandviç üst üste, daha yüksek engel
-const BIG_SANDVIC_C=[
-  '#F5E6C8', // 1 ekmek krem
-  '#E8D090', // 2 ekmek açık
-  '#D42B2B', // 3 et kırmızı
-  '#8B3A00', // 4 bacon
-  '#4a8a30', // 5 turşu
-  '#F9C060', // 6 peynir
-  '#FFFFFF', // 7 tabak
-  '#c0b060', // 8 ekmek koyu
-];
-const BIG_SANDVIC=[
-  [0,5,5,5,5,5,5,5,5,5,0,0,0,0], // turşu üst
-  [0,1,1,1,1,1,1,1,1,1,1,0,0,0], // üst ekmek
-  [1,2,2,2,2,2,2,2,2,2,2,1,0,0],
-  [0,3,3,3,3,3,3,3,3,3,3,0,0,0], // et
-  [0,6,6,6,6,6,6,6,6,6,6,0,0,0], // peynir
-  [0,8,8,8,8,8,8,8,8,8,8,0,0,0], // orta ekmek
-  [1,2,2,2,2,2,2,2,2,2,2,1,0,0],
-  [0,3,3,3,3,3,3,3,3,3,3,0,0,0], // et 2
-  [0,4,3,4,3,4,3,4,3,4,3,0,0,0], // bacon
-  [0,6,6,6,6,6,6,6,6,6,6,0,0,0], // peynir 2
-  [0,8,8,8,8,8,8,8,8,8,8,0,0,0], // alt ekmek üst
-  [1,2,2,2,2,2,2,2,2,2,2,1,0,0],
-  [0,1,1,1,1,1,1,1,1,1,1,0,0,0], // alt ekmek
-  [0,7,7,7,7,7,7,7,7,7,7,0,0,0], // tabak
-  [7,7,7,7,7,7,7,7,7,7,7,7,0,0],
-  [0,7,7,7,7,7,7,7,7,7,7,0,0,0],
+const BURGER_BIG=[
+  [0,0,0,0,2,2,2,2,0,0,0,0,0], // bayrak
+  [0,0,0,0,2,6,6,2,0,0,0,0,0],
+  [0,0,0,0,2,2,2,2,0,0,0,0,0],
+  [0,0,0,0,7,0,0,0,0,0,0,0,0],
+  [0,0,0,1,1,1,1,1,1,1,0,0,0], // bun tepe
+  [0,0,1,9,3,1,9,3,1,9,1,0,0], // susam
+  [0,1,1,1,1,1,1,1,1,1,1,1,0],
+  [0,4,4,4,4,4,4,4,4,4,4,4,0], // bacon 1
+  [0,5,5,5,5,5,5,5,5,5,5,5,0], // peynir 1
+  [0,0,8,8,8,8,8,8,8,8,8,0,0], // köfte 1
+  [0,1,1,1,1,1,1,1,1,1,1,1,0], // orta bun
+  [0,4,4,4,4,4,4,4,4,4,4,4,0], // bacon 2
+  [0,5,5,5,5,5,5,5,5,5,5,5,0], // peynir 2
+  [0,0,8,8,8,8,8,8,8,8,8,0,0], // köfte 2
+  [0,5,5,0,5,5,5,5,0,5,5,5,0], // peynir damla
+  [0,0,1,1,1,1,1,1,1,1,1,0,0], // alt bun
+  [0,1,1,1,1,1,1,1,1,1,1,1,0],
 ];
 
 const OBS_LIST=[
-  {grid:BURGER,      pal:BURGER_C,      w:12, h:14},
-  {grid:SANDVIC,     pal:SANDVIC_C,     w:12, h:14},
-  {grid:FRIES,       pal:FRIES_C,       w:10, h:14},
-  {grid:BURGER_SM,   pal:BURGER_SM_C,   w:10, h:11},
-  {grid:SANDVIC_SM,  pal:SANDVIC_SM_C,  w:10, h:10},
-  {grid:BIG_SANDVIC, pal:BIG_SANDVIC_C, w:14, h:16},
+  {grid:BURGER,     pal:BURGER_C,     w:13, h:14},
+  {grid:FRIES,      pal:FRIES_C,      w:12, h:14},
+  {grid:BURGER_BIG, pal:BURGER_BIG_C, w:13, h:17},
 ];
 
 /* ══════════════════════
@@ -744,23 +690,36 @@ function startTutorial(){
   const GROUND=H-Math.round(H*0.16);
   let frame = 0;
   let tutRAF = null;
-  // Simple demo: character running, obstacles approaching slowly
-  // Tutorial state machine: 0=koş, 1=1.engel atla, 2=2.engel atla, 3=3.engele çarp, 4=çarpış efekti
+
+  // ── TEK SAHNE, TEK HİKAYE ──
+  // Sıra: 2 engel atla → gizemli kutuya kafa at → yıldızı yakala → burgere çarp → resetlen
   let demoPlayer = {x:55, y:GROUND-10*SZ, vy:0, onGround:true, animFrame:0, animTimer:0};
   let demoSpeed = 2.5;
   let autoJumpTimer = 0;
-  let jumpCount = 0;       // kaç kez zıpladı
-  let crashed = false;     // 3. engele çarptı mı
-  let crashTimer = 0;      // çarpış animasyonu sayacı
+  let crashed = false;
+  let crashTimer = 0;
   let crashX = 0, crashY = 0;
   let shakeTimer = 0;
+  let demoPop = null;       // kutudan çıkan yıldız
+  let boxCatchFX = 0;       // yakalama parıltısı sayacı
 
-  // 3 engel sabit konumlarda — 3.'sü daha yakın
-  let demoObs = [
-    {x: W+20,  type:0, passed:false},
-    {x: W+260, type:2, passed:false},
-    {x: W+500, type:3, passed:false, isCrash:true},
-  ];
+  function freshTimeline(){
+    return [
+      {x: W+20,  kind:'jump',  type:1, passed:false},                 // 1. engel — Deli Fries
+      {x: W+210, kind:'jump',  type:2, passed:false},                 // 2. engel — Büyük Burger
+      {x: W+450, kind:'box',   hit:false, bumpT:0,
+        w:9*SZ, h:9*SZ, y:GROUND-Math.round(10*SZ*2.3)},               // Gizemli kutu
+      {x: W+650, kind:'crash', type:0, passed:false},                 // 3. — Burger (çarpışma)
+    ];
+  }
+  let demoObs = freshTimeline();
+
+  function resetScene(){
+    crashed=false; shakeTimer=0; crashTimer=0;
+    demoPop=null; boxCatchFX=0; autoJumpTimer=0;
+    demoPlayer = {x:55, y:GROUND-10*SZ, vy:0, onGround:true, animFrame:0, animTimer:0};
+    demoObs = freshTimeline();
+  }
 
   function drawCrashEffect(cx, cy){
     const t = 1 - crashTimer/40;
@@ -770,14 +729,12 @@ function startTutorial(){
       const dist=(1-t)*18;
       ctx.fillRect(cx+dx*dist-2, cy+dy*dist-2, 4, 4);
     });
-    // Yıldızlar
     ctx.fillStyle=`rgba(249,192,96,${t})`;
     for(let i=0;i<6;i++){
       const a=i*Math.PI/3 + crashTimer*0.1;
       const r=(1-t)*22;
       ctx.fillRect(cx+Math.cos(a)*r-2, cy+Math.sin(a)*r-2, 3, 3);
     }
-    // "ÇARPTI!" yazısı
     ctx.globalAlpha=t;
     ctx.fillStyle='#ff4444';
     ctx.font='bold 10px monospace';
@@ -788,7 +745,6 @@ function startTutorial(){
   function tutLoop(){
     ctx.clearRect(0,0,W,H);
 
-    // Shake efekti
     let sx=0, sy=0;
     if(shakeTimer>0){sx=(Math.random()-0.5)*6;sy=(Math.random()-0.5)*4;shakeTimer--;}
     ctx.save();
@@ -805,20 +761,52 @@ function startTutorial(){
     frame++;
 
     if(!crashed){
-      // Auto jump — ilk 2 engel için
+      // ── Otomatik zıplama tetikleyicisi (engel VE kutu için ortak) ──
       autoJumpTimer--;
-      const jumpables = demoObs.filter(o=>!o.isCrash&&!o.passed&&o.x>demoPlayer.x);
+      const jumpables = demoObs.filter(o=>
+        (o.kind==='jump' && !o.passed) ||
+        (o.kind==='box' && !o.hit)
+      ).filter(o=>o.x>demoPlayer.x);
       const nearest = jumpables.length ? jumpables[0] : {x:9999};
       if(nearest.x - demoPlayer.x < 70 && nearest.x - demoPlayer.x > 0 && autoJumpTimer<=0 && demoPlayer.onGround){
         demoPlayer.vy=-18; demoPlayer.onGround=false; autoJumpTimer=70;
-        jumpCount++;
       }
-      // Geçildi mi?
+
+      // Engelleri geçti mi?
       demoObs.forEach(o=>{
-        if(!o.passed && !o.isCrash && o.x+10 < demoPlayer.x){ o.passed=true; }
+        if(o.kind==='jump' && !o.passed && o.x+10 < demoPlayer.x){ o.passed=true; }
       });
-      // 3. engele çarpış kontrolü
-      const crashOb = demoObs.find(o=>o.isCrash);
+
+      // ── Kutuya kafa vurma tespiti — SADECE aşağıdan yukarı vurunca (vy<0) ──
+      const box = demoObs.find(o=>o.kind==='box');
+      if(box && !box.hit && demoPlayer.vy<0){
+        const headX1=demoPlayer.x-2, headX2=demoPlayer.x+8*SZ+2;
+        if(headX2>box.x && headX1<box.x+box.w){
+          box.hit=true; box.bumpT=14;
+          demoPlayer.vy=Math.max(demoPlayer.vy,-6);
+          demoPop={x:box.x+box.w/2-11, y:box.y-6, vy:-13, caught:false, missed:false};
+        }
+      }
+      if(box && box.bumpT>0) box.bumpT--;
+
+      // ── Yıldız fiziği + yakalama ──
+      if(demoPop && !demoPop.caught && !demoPop.missed){
+        demoPop.vy+=0.7;
+        demoPop.y+=demoPop.vy;
+        if(demoPop.y>GROUND-20){ demoPop.y=GROUND-20; demoPop.vy=0; }
+        demoPop.x-=demoSpeed; // dünyayla birlikte kaysın (engellerle aynı yönde)
+        if(demoPlayer.x-3<demoPop.x+25 && demoPlayer.x+8*SZ+3>demoPop.x &&
+           demoPlayer.y-3<demoPop.y+25 && demoPlayer.y+10*SZ+3>demoPop.y){
+          demoPop.caught=true;
+          boxCatchFX=45;
+        }
+      }
+      if(demoPop && demoPop.caught){
+        demoPop._clearT=(demoPop._clearT||0)+1;
+      }
+
+      // ── Burgere çarpış kontrolü (son eleman, kasıtlı atlanmıyor) ──
+      const crashOb = demoObs.find(o=>o.kind==='crash');
       if(crashOb){
         const def=OBS_LIST[crashOb.type%OBS_LIST.length];
         const ow=def.w*SZ, oh=def.h*SZ;
@@ -831,42 +819,73 @@ function startTutorial(){
           crashX=demoPlayer.x+pw/2; crashY=demoPlayer.y+ph/2;
         }
       }
-      // Physics
+
+      // Fizik
       demoPlayer.vy+=0.7;
       demoPlayer.y+=demoPlayer.vy;
       if(demoPlayer.y>=GROUND-10*SZ){demoPlayer.y=GROUND-10*SZ;demoPlayer.vy=0;demoPlayer.onGround=true;}
       demoPlayer.animTimer++;
       if(demoPlayer.animTimer>7){demoPlayer.animFrame=(demoPlayer.animFrame+1)%4;demoPlayer.animTimer=0;}
+
+      // Sahne kayması — her şey sola akar
       demoObs.forEach(o=>o.x-=demoSpeed);
+
     } else {
-      // Çarpış sonrası: bekle, sonra sıfırla
+      // Çarpış sonrası: bekle, sonra tüm sahneyi baştan başlat
       crashTimer--;
       if(crashTimer<=-30){
-        // Sıfırla — başa dön
-        crashed=false; jumpCount=0; shakeTimer=0;
-        demoPlayer = {x:55, y:GROUND-10*SZ, vy:0, onGround:true, animFrame:0, animTimer:0};
-        demoObs = [
-          {x: W+20,  type:0, passed:false},
-          {x: W+260, type:2, passed:false},
-          {x: W+500, type:3, passed:false, isCrash:true},
-        ];
-        autoJumpTimer=0;
+        resetScene();
       }
     }
 
-    // Engelleri çiz
+    // ── Engelleri + kutuyu çiz ──
     demoObs.forEach(o=>{
-      const def=OBS_LIST[o.type%OBS_LIST.length];
-      px(ctx,def.grid,o.x,GROUND-def.h*SZ,SZ,def.pal);
-      // 3. engele "!" işareti
-      if(o.isCrash && o.x < W){
-        ctx.fillStyle='rgba(212,43,43,.8)';
-        ctx.font='bold 10px monospace';
-        ctx.fillText('!', o.x + def.w*SZ/2 - 3, GROUND - def.h*SZ - 4);
+      if(o.kind==='jump' || o.kind==='crash'){
+        const def=OBS_LIST[o.type%OBS_LIST.length];
+        px(ctx,def.grid,o.x,GROUND-def.h*SZ,SZ,def.pal);
+        if(o.kind==='crash' && o.x < W){
+          ctx.fillStyle='rgba(212,43,43,.8)';
+          ctx.font='bold 10px monospace';
+          ctx.fillText('!', o.x + def.w*SZ/2 - 3, GROUND - def.h*SZ - 4);
+        }
+      } else if(o.kind==='box'){
+        const bumpOff = o.bumpT>0 ? -Math.min(6,o.bumpT) : 0;
+        const bx=Math.round(o.x), by=Math.round(o.y+bumpOff);
+        if(!o.hit){
+          const glow=Math.sin(frame*0.15)>0.4;
+          ctx.fillStyle=glow?'#FFE066':'#F9C060';
+          ctx.fillRect(bx,by,o.w,o.h);
+          ctx.strokeStyle='#8B5A00'; ctx.lineWidth=2;
+          ctx.strokeRect(bx,by,o.w,o.h);
+          ctx.fillStyle='#D42B2B';
+          ctx.font=`bold ${Math.round(o.h*0.55)}px 'Press Start 2P', monospace`;
+          ctx.textAlign='center'; ctx.textBaseline='middle';
+          ctx.fillText('?', bx+o.w/2, by+o.h/2+1);
+          ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+        } else {
+          ctx.fillStyle='#5a4a3a';
+          ctx.fillRect(bx,by,o.w,o.h);
+          ctx.strokeStyle='#3a2f24'; ctx.lineWidth=2;
+          ctx.strokeRect(bx,by,o.w,o.h);
+        }
       }
     });
 
-    // Karakteri çiz
+    // ── Yıldızı çiz ──
+    if(demoPop && !demoPop.missed){
+      const ix=Math.round(demoPop.x), iy=Math.round(demoPop.y);
+      const alpha = demoPop.caught ? Math.max(0,1-(demoPop._clearT||0)/25) : 1;
+      ctx.save(); ctx.globalAlpha=alpha;
+      const STAR=[[0,0,1,1,1,0,0],[0,1,1,1,1,1,0],[1,1,1,1,1,1,1],[0,1,1,1,1,1,0],[1,1,0,1,0,1,1]];
+      STAR.forEach((row,ry)=>row.forEach((c,rx)=>{
+        if(!c) return;
+        ctx.fillStyle=(rx+ry)%2===0?'#FFD700':'#FFA500';
+        ctx.fillRect(ix+rx*3, iy+ry*3, 3, 3);
+      }));
+      ctx.restore();
+    }
+
+    // ── Karakteri çiz ──
     if(!crashed){
       const spr=!demoPlayer.onGround?RITA_JUMP:(demoPlayer.animFrame<2?RITA_RUN1:RITA_RUN2);
       px(ctx,spr,demoPlayer.x,demoPlayer.y,SZ,RITA_COLORS);
@@ -876,8 +895,27 @@ function startTutorial(){
         ctx.fillText('ZIPLA!',demoPlayer.x-4,demoPlayer.y-5);
       }
     } else {
-      // Çarpış efekti
       drawCrashEffect(crashX, crashY);
+    }
+
+    // ── Yakalama parıltısı + "+%20!" yazısı ──
+    if(boxCatchFX>0){
+      boxCatchFX--;
+      const t=boxCatchFX/45;
+      const cx=demoPlayer.x+4*SZ, cy=demoPlayer.y-14-((1-t)*10);
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,t*2);
+      ctx.fillStyle='#FFD700';
+      ctx.font=`bold 11px 'Press Start 2P', monospace`;
+      ctx.textAlign='center';
+      ctx.fillText('+%20!', cx, cy);
+      ctx.textAlign='left';
+      for(let i=0;i<5;i++){
+        const a=i*1.25+frame*0.2;
+        ctx.fillStyle='rgba(255,215,0,'+t+')';
+        ctx.fillRect(cx+Math.cos(a)*16-1, cy+8+Math.sin(a)*8-1, 2, 2);
+      }
+      ctx.restore();
     }
 
     ctx.restore();
@@ -1013,6 +1051,7 @@ function startGame(){
   let score=0, speed=6, frame=0;
   let obstacles=[], nextObs=100;
   let coins=[], nextCoinScore=750, coinAnim=0;
+  let mysteryBlock=null, popItem=null, specialCoupon=null;
   let plane=null, nextPlaneScore=1000;
   let bgStars=[];
   let flashTimer=0;
@@ -1052,6 +1091,18 @@ function startGame(){
     const sz=score<600?4:(score<1400?5:6);
     const r=Math.random();
 
+    // ── GİZEMLİ KUTU — 1000'de 1 ihtimal, sadece biri varken tekrar çıkmaz ──
+    if(!mysteryBlock && !popItem && Math.random() < 0.01){
+      const bh = GROUND - Math.round(PLAYER_H*1.6); // zıplayarak kafayla vurulabilecek yükseklik
+      mysteryBlock = {
+        x: W + 40 + Math.random()*(W*0.4),
+        y: bh,
+        hit: false,
+        bumpT: 0,
+        w: 9*sz, h: 9*sz, sz,
+      };
+    }
+
     // Her zaman tek engel — yanda/üstte çakışma yok
     // 1000+ puanda büyük sandviç gelir
     // 2000+ puanda uçan engel gelir (sadece tek, yere inen yok)
@@ -1061,9 +1112,9 @@ function startGame(){
       const flyH=PLAYER_H*1.1;
       obstacles.push({x:W+10, y:GROUND-d.h*sz-flyH, def:d,sz,ow:d.w*sz,oh:d.h*sz});
     } else if(score > 1000 && r < 0.30){
-      // Büyük sandviç — tek yüksek engel
-      const bigSandvic=OBS_LIST[OBS_LIST.length-1];
-      obstacles.push({x:W+10, y:GROUND-bigSandvic.h*sz, def:bigSandvic,sz,ow:bigSandvic.w*sz,oh:bigSandvic.h*sz});
+      // Büyük burger — tek yüksek engel
+      const bigBurger=OBS_LIST[OBS_LIST.length-1];
+      obstacles.push({x:W+10, y:GROUND-bigBurger.h*sz, def:bigBurger,sz,ow:bigBurger.w*sz,oh:bigBurger.h*sz});
     } else {
       // Tekli normal engel
       const d=OBS_LIST[Math.floor(Math.random()*(OBS_LIST.length-1))];
@@ -1246,6 +1297,63 @@ function startGame(){
       coins.forEach(c=>c.x-=speed);
       coins=coins.filter(c=>c.x>-40);
 
+      // ── Gizemli kutu hareketi ──
+      if(mysteryBlock){
+        mysteryBlock.x -= speed;
+        if(mysteryBlock.bumpT > 0) mysteryBlock.bumpT--;
+        // Ekrandan çıktıysa ve hiç vurulmadıysa kaybol
+        if(mysteryBlock.x < -60){ mysteryBlock=null; }
+      }
+
+      // ── Kafa vurma tespiti (alttan yukarı vuruş, Mario tarzı) ──
+      if(mysteryBlock && !mysteryBlock.hit && player.vy < 0){
+        const b=mysteryBlock;
+        const headX1=player.x+4, headX2=player.x+PLAYER_W-4;
+        const headY=player.y; // karakterin tepe noktası
+        if(headX2 > b.x && headX1 < b.x+b.w && headY < b.y+b.h && headY > b.y-10){
+          b.hit=true;
+          b.bumpT=14;
+          player.vy = Math.max(player.vy, -6); // hafif geri sekme hissi
+          playCoinSound();
+          // Kutudan item fırlar — yukarı pop, sonra düşer ve yerde kayarak ilerler
+          popItem = {
+            x: b.x + b.w/2 - 14,
+            y: b.y - 6,
+            vy: -13,
+            caught: false,
+            missed: false,
+            sz: b.sz,
+            life: 250, // ~250 puan (frame) boyunca ekranda kalır
+          };
+        }
+      }
+
+      // ── Pop item fizik + yakalama ──
+      if(popItem && !popItem.caught && !popItem.missed){
+        popItem.vy += 0.8;
+        popItem.y += popItem.vy;
+        if(popItem.y > GROUND-20){ popItem.y = GROUND-20; popItem.vy = 0; } // yere değince dur, kaymaya devam et
+        popItem.x -= speed;
+        popItem.life--;
+        // Yakalama kontrolü
+        if(player.x+4 < popItem.x+28 && player.x+PLAYER_W-4 > popItem.x &&
+           player.y+4 < popItem.y+28 && player.y+PLAYER_H-4 > popItem.y){
+          popItem.caught=true;
+          specialCoupon = {pct:20, code:genCode(20), tier:'ÇOK NADİR'};
+          playCoinSound();
+          showSpecialToast();
+        }
+        // Süre dolunca veya ekrandan çıkınca kaybol
+        if(popItem.life <= 0 || popItem.x < -60){
+          popItem.missed=true;
+        }
+      }
+      if(popItem && (popItem.caught || popItem.missed)){
+        // Kısa animasyon sonrası temizle
+        popItem._clearT = (popItem._clearT||0)+1;
+        if(popItem._clearT > 20) popItem=null;
+      }
+
       // Coin toplama kontrolü
       coins.forEach(c=>{
         if(!c.collected &&
@@ -1333,6 +1441,74 @@ function startGame(){
       ctx.textBaseline='alphabetic';
     }
 
+    // ── Gizemli kutu çizimi ──
+    if(mysteryBlock){
+      const b=mysteryBlock;
+      const bumpOffset = b.bumpT>0 ? -Math.min(6, b.bumpT) : 0;
+      const bx=Math.round(b.x), by=Math.round(b.y+bumpOffset);
+      const bs=Math.max(2, Math.round(b.sz*0.9));
+
+      if(!b.hit){
+        // Aktif kutu — parlayan altın/turuncu, "?" işaretli
+        const glow = Math.sin(coinAnim*0.1)>0.5;
+        ctx.fillStyle = glow ? '#FFE066' : '#F9C060';
+        ctx.fillRect(bx, by, b.w, b.h);
+        ctx.strokeStyle = '#8B5A00';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, b.w, b.h);
+        // Köşe vidaları (mario tarzı detay)
+        ctx.fillStyle = '#8B5A00';
+        ctx.fillRect(bx+3, by+3, 3, 3);
+        ctx.fillRect(bx+b.w-6, by+3, 3, 3);
+        ctx.fillRect(bx+3, by+b.h-6, 3, 3);
+        ctx.fillRect(bx+b.w-6, by+b.h-6, 3, 3);
+        // "?" işareti
+        ctx.fillStyle = '#D42B2B';
+        ctx.font = `bold ${Math.round(b.h*0.55)}px 'Press Start 2P', monospace`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('?', bx+b.w/2, by+b.h/2+1);
+        ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+      } else {
+        // Vurulmuş kutu — soluk gri
+        ctx.fillStyle = '#5a4a3a';
+        ctx.fillRect(bx, by, b.w, b.h);
+        ctx.strokeStyle = '#3a2f24';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, b.w, b.h);
+      }
+    }
+
+    // ── Fırlayan özel ödül (pop item) çizimi ──
+    if(popItem && !popItem.missed){
+      const ix=Math.round(popItem.x), iy=Math.round(popItem.y);
+      const alpha = popItem.caught ? Math.max(0, 1-(popItem._clearT||0)/20) : 1;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      // Yıldız şekli — basit pixel yıldız (5 kollu yaklaşık)
+      const STAR=[
+        [0,0,0,1,1,1,0,0,0],
+        [0,0,1,1,1,1,1,0,0],
+        [0,1,1,1,1,1,1,1,0],
+        [1,1,1,1,1,1,1,1,1],
+        [0,1,1,1,1,1,1,1,0],
+        [1,1,1,0,1,0,1,1,1],
+        [1,1,0,0,1,0,0,1,1],
+      ];
+      const sps=3;
+      STAR.forEach((row,ry)=>row.forEach((c,rx)=>{
+        if(!c) return;
+        ctx.fillStyle = (rx+ry)%2===0 ? '#FFD700' : '#FFA500';
+        ctx.fillRect(ix+rx*sps, iy+ry*sps, sps, sps);
+      }));
+      // %20 etiketi
+      ctx.fillStyle='#D42B2B';
+      ctx.font=`bold 9px 'Press Start 2P', monospace`;
+      ctx.textAlign='center';
+      ctx.fillText('%20', ix+13, iy+34);
+      ctx.textAlign='left';
+      ctx.restore();
+    }
+
     // Coinleri çiz — pixel art (16x16 grid, 2px/cell)
     // Renk paleti: 0=şeffaf, 1=siyah, 2=koyu turuncu, 3=turuncu, 4=altın sarı, 5=açık sarı
     const COIN_PAL=['#000000','#B8560A','#E8900A','#FFB800','#FFE566'];
@@ -1402,6 +1578,9 @@ function startGame(){
   // Coins sıfırla
   coins=[];
   nextCoinScore=750;
+  mysteryBlock=null;
+  popItem=null;
+  specialCoupon=null;
   plane=null;
   nextPlaneScore=1000;
 
@@ -1420,7 +1599,8 @@ function startGame(){
    SONUÇ
 ══════════════════════ */
 function showResult(score){
-  const coupon=getCoupon(score);
+  // Mario kutusundan çıkan %20 kupon varsa her zaman öncelikli
+  const coupon = specialCoupon || getCoupon(score);
   const p=window._player;
   addPlayer({ts:Date.now(),name:p.name,email:p.email,phone:p.phone,score,coupon});
 
@@ -1431,9 +1611,14 @@ function showResult(score){
 
   let cpHTML='';
   if(coupon){
-    cpHTML=`<div class="coupon-box">
-      <div class="cp-badge">${coupon.tier} ÖDÜLÜ</div>
-      <div class="cp-pct">%${coupon.pct}</div>
+    const isRare = coupon.tier === 'ÇOK NADİR';
+    const boxStyle = isRare ? ' style="border-color:#FFD700;background:rgba(255,215,0,.06);"' : '';
+    const badgeStyle = isRare ? ' style="background:#FFD700;color:#3a2a00;"' : '';
+    const rareLine = isRare ? `<div style="font-family:'Press Start 2P',monospace;font-size:.5rem;color:#FFD700;margin-bottom:.6rem;">⭐ GİZEMLİ KUTU ÖDÜLÜ ⭐<br><span style="font-size:.55rem;color:var(--muted);">100'de 1 şans!</span></div>` : '';
+    cpHTML=`<div class="coupon-box"${boxStyle}>
+      ${rareLine}
+      <div class="cp-badge"${badgeStyle}>${coupon.tier} ÖDÜLÜ</div>
+      <div class="cp-pct"${isRare?' style="color:#FFD700;"':''}>%${coupon.pct}</div>
       <div class="cp-label">indirim kuponu kazandın!</div>
       <div class="cp-code-row">
         <span class="cp-code" id="cpCode">${coupon.code}</span>
