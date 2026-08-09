@@ -237,7 +237,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
       </div>
       <div class="tut-step">
         <div class="tut-step-icon">❤️</div>
-        <div class="tut-step-text"><span>TEK CAN HAKKIN VAR</span> — ÇARPIRSAN GAME OVER!</div>
+        <div class="tut-step-text"><span>TEK CAN HAKKIN VAR</span> — ÇARPARSAN GAME OVER!</div>
       </div>
       <div class="tut-step">
         <div class="tut-step-icon">🎟️</div>
@@ -500,7 +500,7 @@ document.getElementById('btnStart').onclick=function(){
     const kalan = timeLeft(rec);
     let cl = rec.coupon ? `<br>Son kupon: <strong>${rec.coupon.code}</strong> (%${rec.coupon.pct})` : '';
     document.getElementById('blkMsg').innerHTML=
-      `<span style="color:var(--red-light);font-family:'Press Start 2P',monospace;font-size:.55rem">BUGÜN OYNADINS!</span><br><br>`+
+      `<span style="color:var(--red-light);font-family:'Press Start 2P',monospace;font-size:.55rem">BUGÜN OYNADIN!</span><br><br>`+
       `<strong>${rec.name}</strong>, bir sonraki oyun hakkın için<br><br>`+
       `<span style="font-family:'Press Start 2P',monospace;font-size:.9rem;color:var(--yellow)">${kalan}</span><br><br>`+
       `beklemen gerekiyor.<br><br>`+
@@ -673,6 +673,7 @@ const OBS_LIST=[
 ══════════════════════ */
 let RAF=null;
 let INPUT_BOUND=false;
+let specialCoupon=null; // showResult() erişebilsin diye global
 
 /* ══════════════════════
    TUTORIAL
@@ -980,7 +981,7 @@ function renderLeaderboard(email, score){
   }
 
   return `<div class="lb-wrap">
-    <div class="lb-title">🏆 TÜM ZAMANLAR EN İYİLERİ</div>
+    <div class="lb-title">🏆 TÜM ZAMANLARIN EN İYİLERİ</div>
     <table class="lb-table">
       <tbody>${rows}</tbody>
     </table>
@@ -1051,7 +1052,7 @@ function startGame(){
   let score=0, speed=6, frame=0;
   let obstacles=[], nextObs=100;
   let coins=[], nextCoinScore=750, coinAnim=0;
-  let mysteryBlock=null, popItem=null, specialCoupon=null;
+  let mysteryBlock=null, popItem=null; // specialCoupon artık global
   let plane=null, nextPlaneScore=1000;
   let bgStars=[];
   let flashTimer=0;
